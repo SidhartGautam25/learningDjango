@@ -1,0 +1,14 @@
+->  The URL dispatcher (the code that reads your urls.py) only knows how to talk to
+    functions, not classes.
+
+->  When a user visits /products/, Django looks at your urlpatterns. It expects to find
+    a callable (a function) that takes a request object and returns a response.
+
+->  If you just passed the class name like this: path("products/", ProductListCreateView),
+    Django would try to call the class itself. In Python, calling a class just creates a
+    new instance—it doesn't actually "run" the logic to handle the web request.
+
+-> think of .as_view() as a factory or a bridge. When you call it, it returns a magic
+   function (often called a "closure") that acts as the entry point for the class.
+
+-> querySets are lazy in django

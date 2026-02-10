@@ -1,0 +1,137 @@
+lets understand the lifecycle of a request in django via a example 
+
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+from django.views import View
+from django.http import JsonResponse, HttpResponse
+
+class BookManagerView(View):
+    # Mock database
+    books = ["1984", "Brave New World"]
+
+    def get(self, request, *args, **kwargs):
+        """Handle GET requests: Return the list of books"""
+        # Because of dispatch, we can access self.kwargs directly
+        genre = self.kwargs.get('genre', 'all') 
+        return JsonResponse({"genre": genre, "books": self.books})
+
+    def post(self, request, *args, **kwargs):
+        """Handle POST requests: Add a book"""
+        new_book = request.POST.get('title')
+        if new_book:
+            self.books.append(new_book)
+            return JsonResponse({"message": f"Added {new_book}"}, status=201)
+        return JsonResponse({"error": "No title provided"}, status=400)
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+step 1 -> now lets assume  a user send a post request to /books/sci-fi with the data
+          title=dune
+
+step 2 -> now django url resolver sees the path and calls the function returned
+          by BookManagerView.as_view()
+
+before going ahead , we need to know that every single request creates a brand new 
+instance of the class -> request 1 gets object1 and request 2 gets object2
+
+steep 3 -> before dispatch(we will understand this) runs our code , it attaches
+           everything to self, this is the reason why we dont need to paas request
+           into every helper method we write, its already available at self.request
+                    So the -> self.request=the current http request
+                           -> self.kwargs={'genre':'sci-fi'} ( parsed from url )
+
+
+step 4  -> now routing thing will be done
+        -> dispatch looks at the request : "its a post request".
+        -> it looks at the class : do you have a post() method ??
+        -> if yes : it runs the self.post(request,...)
+        -> if no : it automatically returns a 405 method not allowed response.
+        -> you didnt have to write any if statement to check the method (dispatch)
+                do it for us .
+
+
+
+Now lets look at the dispatch pseudocode to understand things better
+
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+
+def dispatch(self, request, *args, **kwargs):
+    # 1. Store the request so 'self.request' works everywhere
+    self.request = request
+    self.args = args
+    self.kwargs = kwargs
+
+    # 2. Figure out the HTTP method (GET, POST, etc.)
+    method = request.method.lower()
+
+    # 3. Check if the class has a method with that name
+    if method in self.http_method_names:
+        handler = getattr(self, method, self.http_method_not_allowed)
+    else:
+        handler = self.http_method_not_allowed
+
+    # 4. Call that method and return the result
+    return handler(request, *args, **kwargs)
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+lets make it more clear 
+-> when we put ProductView.as_view() in our urls,we arent running the view yet.
+   we are telling djnago : "hey , when a request comes in, run this specific 
+   peice of logic
+
+-> the function returned by as_view() looks something like this 
+
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+
+# SIMPLIFIED DJANGO INTERNAL CODE
+def view(request, *args, **kwargs):
+    # This is where the "Fresh Instance" happens!
+    self = MyClassView()  # <--- A new object is born here!
+    
+    # Then it calls dispatch
+    return self.dispatch(request, *args, **kwargs)
+
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+
+lets take an example 
+
+
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+
+class ProfileView(View):
+    def get(self, request):
+        # I want to call a helper method
+        return self.format_name()
+
+    def format_name(self):
+        # Look! I don't need to pass 'request' as an argument!
+        # It's already living inside 'self' because dispatch put it there.
+        user = self.request.user 
+        return HttpResponse(f"Hello, {user.username}")
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+how did self.request get there ??
+    -> it happens inside the dispatch method before our get method ever started
+    -> when a request hits the server : let say a user want to see their Profile
+    -> dispatch takes control : it recieves the request object from django
+    -> inside dispatch, there is line of code that says : self.request=request,
+       then the execution part came , dispatch sees its GET request and calls  
+       self.get()
+
+
+Summary of the flow 
+
+    1. Django sees a URL match.
+    2. .as_view() triggers and creates Instance_001.
+    3. dispatch() runs inside Instance_001.
+    4. dispatch() pins the request and url_data onto Instance_001 
+       (using self.request = ...).
+    5. dispatch() runs your get() or post().
+    6. our code uses self.request to do its job.
+    7. The Request ends, and Instance_001 is deleted.

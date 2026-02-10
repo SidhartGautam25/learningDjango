@@ -1,0 +1,59 @@
+-> django urls are not dynamic like express
+-> django builds the url tree once at startup
+
+Request
+ → config/urls.py
+   → include(app urls)
+     → match path
+       → call view
+
+
+
+-> So we can think of this code 
+
+from django.urls import path, include
+
+urlpatterns = [
+    path("api/", include("apps.core.urls")),
+]
+
+as something like ->
+
+app.use("/api", coreRouter)
+
+-> just like this , we can relate django view and express controller 
+Ex:
+So this in express -> 
+
+
+(req, res) => {
+  res.json(...)
+}
+
+
+is something like this in django ->
+
+def view(request):
+    return HttpResponse(...)
+
+and in drf it looks like this ->
+
+class MyView(APIView):
+    def get(self, request):
+        return Response(...)
+
+
+So we can see APIView here , lets understand what it is ->
+before that , first lets know what things it provide us ->
+
+1. .get(), .post(), .put() etc.
+2. request.data (parsed JSON)
+3. request.user (auth-ready)
+4. Proper HTTP responses
+
+
+Now we are going to make our second app 
+            python manage.py startapp products
+
+move that products inside apps , and fix apps.py file inside products
+after that , register products ( by including it in INSTALLED_APPS)
