@@ -1,0 +1,24 @@
+# Byte-compiled / optimized / DLL files
+_pycache_/
+*.py[cod]
+*$py.class
+
+# Environments (Virtual Envs)
+venv/
+env/
+.env/
+ENV/
+
+# Secrets and Local Config
+.env
+db.sqlite3
+
+# Django specific
+local_settings.py
+media/
+# Only ignore static if it's the 'collected' static root
+static/
+
+# OS generated files
+.DS_Store
+Thumbs.db
